@@ -86,3 +86,7 @@ your own 16-bit WAV recordings if you like.
 - `synth.py`: all the sounds
 - `air_strings.py`: camera, tracking, drawing
 - `test_engine.py`: run with `.venv/bin/python -m unittest`
+
+## License
+
+[MIT](LICENSE)

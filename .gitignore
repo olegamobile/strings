@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.DS_Store
+# downloaded, see README.md
+hand_landmarker.task
+# made on first start with the system voice, or your own recordings
+sounds/

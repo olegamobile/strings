@@ -61,8 +61,8 @@ plucking.
 
 ### Piano
 
-Hold your hands above the keys and dip a fingertip below a key's top edge to press it. Lift to release.
-Faster is louder. Black keys start a little higher than white ones. `[` and `]` change octave.
+The keys are at the top of the picture. Hold your hands below them and raise a fingertip into a key to press
+it. Lower it to release. Faster is louder. Black keys reach a little lower than white ones. `[` and `]` change octave.
 
 ### Tongue drum
 

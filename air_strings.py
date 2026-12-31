@@ -129,8 +129,8 @@ class Renderer:
         return flash[1] * math.exp(-rate * max(now - flash[0], 0)) if flash else 0.0
 
     def _piano(self, frame, piano, now, k):
-        top = int(piano.BLACK_TOP * piano.height)
-        area = frame[top:]
+        top = int(piano.TOP * piano.height)
+        area = frame[top:int(piano.BLACK_BOTTOM * piano.height) + 1]
         keys = area.copy()
         down = set(piano.pressed.values())
         for black in (False, True):
@@ -145,9 +145,9 @@ class Renderer:
                 cv2.rectangle(keys, p1, p2, color, -1)
                 cv2.rectangle(keys, p1, p2, (90, 90, 90), 1)
         cv2.addWeighted(keys, 0.62, area, 0.38, 0, area)
-        for note, (x1, _, _, _, black) in piano.rects.items():
+        for note, (x1, y1, _, _, black) in piano.rects.items():
             if not black:
-                self._text(frame, note_name(piano.low + note), (x1 + 8 * k, piano.height - 12 * k), 0.5 * k,
+                self._text(frame, note_name(piano.low + note), (x1 + 8 * k, y1 + 22 * k), 0.5 * k,
                            (255, 255, 255))
 
     def _drum(self, frame, drum, now, k):
@@ -326,9 +326,10 @@ class Renderer:
     def _panel(self, frame, instrument, fps, ms, k):
         fh, fw = frame.shape[:2]
         strings = instrument.name == "strings"
-        rows = 10 if strings else 4       # the piano and drum need the lower part of the picture
+        low = strings or instrument.name == "piano"    # the piano hangs from the top, the drum sits below
+        rows = 10 if strings else 4
         w, h, row = int(430 * k), int((72 + 19 * rows) * k), 19 * k
-        x, y = fw - w, fh - h if strings else 0
+        x, y = fw - w, fh - h if low else 0
         frame[y:y + h, x:] = (frame[y:y + h, x:] * 0.15).astype(np.uint8)
         cv2.rectangle(frame, (x, y), (fw - 1, y + h - 1), (150, 150, 150), 1)
         if strings:

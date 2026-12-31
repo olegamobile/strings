@@ -137,6 +137,11 @@ def fingers(**tips):
     return p
 
 
+def below(**tips):
+    """The same hand mirrored vertically: resting under the piano, which is at the top."""
+    return [(x, 720 - y) for x, y in fingers(**tips)]
+
+
 class Keys(unittest.TestCase):
     def play(self, instrument, *hands):
         out = []
@@ -151,35 +156,39 @@ class Keys(unittest.TestCase):
             for y in (420, 360, 280, 200): p.frame(fingers(**{tip: (650, y), "index": (900, 100)} if tip != "index" else {tip: (650, y)}))
             self.assertGreaterEqual(len(p.kinds("flick")), 1, tip)
 
-    def test_chord_with_separate_fingers(self):
+    def test_chord_with_separate_below(self):
         up = dict(index=(45, 400), middle=(228, 400), ring=(411, 400))
         down = {k: (x, 520) for k, (x, _) in up.items()}
-        got = self.play(Piano(1280, 720), fingers(**up), fingers(**down), fingers(**down), fingers(**up))
+        got = self.play(Piano(1280, 720), below(**up), below(**down), below(**down), below(**up))
         self.assertEqual(sorted(got), sorted([("hit", n) for n in ("C3", "E3", "G3")] + [("up", n) for n in ("C3", "E3", "G3")]))
 
     def test_black_key_stays_black_when_pressed_deep(self):
-        got = self.play(Piano(1280, 720), *(fingers(index=(91, y)) for y in (400, 450, 520, 640, 700)))
+        got = self.play(Piano(1280, 720), *(below(index=(91, y)) for y in (380, 450, 520, 640, 700)))
         self.assertEqual(got, [("hit", "Db3")])
 
     def test_jitter_does_not_repeat_and_slide_does(self):
         piano = Piano(1280, 720)
-        got = self.play(piano, *(fingers(index=(45, y)) for y in (400, 480, 470, 480, 470)))
+        got = self.play(piano, *(below(index=(45, y)) for y in (400, 480, 470, 480, 470)))
         self.assertEqual(got, [("hit", "C3")])
-        got = self.play(piano, fingers(index=(45, 650)), fingers(index=(137, 650)))
+        got = self.play(piano, below(index=(45, 650)), below(index=(137, 650)))
         self.assertEqual(got, [("up", "C3"), ("hit", "D3")])
 
     def test_finger_appearing_on_key_is_silent_and_lost_hand_releases(self):
         piano = Piano(1280, 720)
-        self.assertEqual(self.play(piano, fingers(index=(45, 600)), fingers(index=(45, 600))), [])
-        got = self.play(piano, fingers(index=(45, 400)), fingers(index=(45, 520)), *[None] * 12)
+        self.assertEqual(self.play(piano, below(index=(45, 600)), below(index=(45, 600))), [])
+        got = self.play(piano, below(index=(45, 400)), below(index=(45, 520)), *[None] * 12)
         self.assertEqual(got, [("hit", "C3"), ("up", "C3")])
 
     def test_all_piano_keys_can_be_reached(self):
         piano = Piano(1280, 720); names = set()
         for note, (l, _, r, _, _) in piano.rects.items():
             x = (l + r) / 2
-            names |= set(self.play(piano, fingers(index=(x, 400)), fingers(index=(x, 500)), fingers(index=(x, 400))))
+            names |= set(self.play(piano, below(index=(x, 400)), below(index=(x, 500)), below(index=(x, 400))))
         self.assertEqual(len([n for n in names if n[0] == "hit"]), 24)
+
+    def test_piano_is_at_the_top(self):
+        rects = Piano(1280, 720).rects.values()
+        self.assertLess(max(bottom for _, _, _, bottom, _ in rects), 360)
 
     def test_drum_tap_rings_once_where_it_stops(self):
         drum = TongueDrum(1280, 720)
@@ -195,7 +204,7 @@ class Keys(unittest.TestCase):
 
     def test_leave_releases_keys(self):
         piano = Piano(1280, 720)
-        self.play(piano, fingers(index=(45, 400)), fingers(index=(45, 520)))
+        self.play(piano, below(index=(45, 400)), below(index=(45, 520)))
         self.assertEqual(len(piano.leave()), 1)
         self.assertEqual(piano.pressed, {})
 

@@ -7,12 +7,12 @@ TIPS = (4, 8, 12, 16, 20)
 
 
 class Piano(Instrument):
-    """Dip a fingertip below a key's top edge to press it, lift it out to release."""
+    """Keys hang from the top of the picture: raise a fingertip into one to press it, lower it to release."""
 
     name = "piano"
     WHITE = [0, 2, 4, 5, 7, 9, 11]
     WHITES = 14                       # two octaves
-    BLACK_TOP, WHITE_TOP, BLACK_BOTTOM = 0.60, 0.66, 0.82   # fractions of frame height
+    TOP, BLACK_TOP, WHITE_BOTTOM, BLACK_BOTTOM = 0.06, 0.24, 0.40, 0.46   # fractions of frame height
     SLACK = 12                        # px a finger may drift before it leaves its key
 
     def __init__(self, width, height):
@@ -24,7 +24,7 @@ class Piano(Instrument):
         self.rects = {}               # semitone above self.low -> (left, top, right, bottom, is_black)
         for i in range(self.WHITES):
             note = 12 * (i // 7) + self.WHITE[i % 7]
-            self.rects[note] = (i * w, self.WHITE_TOP * height, (i + 1) * w, height, False)
+            self.rects[note] = (i * w, self.TOP * height, (i + 1) * w, self.WHITE_BOTTOM * height, False)
             if i % 7 not in (2, 6):
                 x = (i + 1) * w
                 self.rects[note + 1] = (x - .27 * w, self.BLACK_TOP * height, x + .27 * w,
@@ -49,9 +49,9 @@ class Piano(Instrument):
                 if old is not None:
                     self._up(key)
                 elif not previous or self._key_at(previous[tip], None) is not None:
-                    continue          # fingers must come from above, not appear on a key
+                    continue          # fingers must come from below, not appear on a key
                 if new is not None:
-                    speed = max(points[tip][1] - previous[tip][1], 0) / dt / self.k if previous else 0
+                    speed = max(previous[tip][1] - points[tip][1], 0) / dt / self.k if previous else 0
                     velocity = min(0.35 + speed / 2200, 1) if old is None else 0.5
                     already = new in self.pressed.values()
                     self.pressed[key] = new
@@ -63,16 +63,16 @@ class Piano(Instrument):
     def _key_at(self, p, current):
         x, y = min(max(p[0], 0), self.width - 1), p[1]
         if current is not None:
-            left, top, right, _, _ = self.rects[current - self.low]
+            left, _, right, bottom, _ = self.rects[current - self.low]
             m = self.SLACK * self.k
-            if left - m <= x <= right + m and y >= top - m:
+            if left - m <= x <= right + m and y <= bottom + m:
                 return current
         for note, (left, top, right, bottom, black) in self.rects.items():
-            # Coming from above always lands on the black key; sliding along the front does not.
-            if black and left <= x <= right and y >= top and (current is None or y <= bottom):
+            # Coming from below always lands on the black key; sliding along the back does not.
+            if black and left <= x <= right and y <= bottom and (current is None or y >= top):
                 return self.low + note
-        for note, (left, top, right, _, black) in self.rects.items():
-            if not black and left <= x < right and y >= top:
+        for note, (left, _, right, bottom, black) in self.rects.items():
+            if not black and left <= x < right and y <= bottom:
                 return self.low + note
         return None
 
